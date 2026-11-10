@@ -4,23 +4,33 @@
 classDiagram
     class Utilisateur {
         +str id
-        %% TODO 1: Add the shared 'nom' attribute here so child classes inherit it
+        +str nom
         +str email
         -str password
         +str role
+       
     }
 
     class Administrateur {
         +str poste
+        +ajouter_seance(seance)
+        +modifier_seance(id_seance, nouvelles_donnees)
+        +supprimer_seance(id_seance)
+        +consulter_emploi_groupe(id_groupe)
+        +consulter_emploi_enseignant(id_enseignant)
+        obtenir_statistiques()
     }
 
     class Enseignant {
         +str departement
+        +consulter_emploi_enseignant(id_enseignant)
+        signaler_indisponibilite(id_enseignant, date, debut, fin)
     }
 
     class Etudiant {
         +int num_apogee
         +str id_groupe
+        consulter_emploi_groupe(id_groupe)
     }
 
     class Filliere {
@@ -38,12 +48,13 @@ classDiagram
     class Seance {
         +str id
         +str matiere
+        +str type
         +date date
         +time debut
         +time fin
         +str id_enseignant
         +str id_groupe
-        %% TODO 2: Add the foreign key linking Seance to Salle here
+        +str id_salle
     }
 
     class Salle {
@@ -63,3 +74,4 @@ classDiagram
     Groupe "1" --> "*" Seance : assiste
     Salle "1" --> "*" Seance : héberge
     Enseignant "1" --> "*" Seance : enseigner
+
