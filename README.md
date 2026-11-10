@@ -18,19 +18,19 @@ classDiagram
         +supprimer_seance(id_seance)
         +consulter_emploi_groupe(id_groupe)
         +consulter_emploi_enseignant(id_enseignant)
-        obtenir_statistiques()
+        +obtenir_statistiques()
     }
 
     class Enseignant {
         +str departement
         +consulter_emploi_enseignant(id_enseignant)
-        signaler_indisponibilite(id_enseignant, date, debut, fin)
+        +signaler_indisponibilite(id_enseignant, date, debut, fin)
     }
 
     class Etudiant {
         +int num_apogee
         +str id_groupe
-        consulter_emploi_groupe(id_groupe)
+        +consulter_emploi_groupe(id_groupe)
     }
 
     class Filliere {
