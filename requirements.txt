@@ -1,0 +1,15 @@
+# --- Interface ---
+streamlit>=1.30       
+
+# --- Data handling & statistics ---
+pandas>=2.0            
+
+# --- Exports (PDF / Excel / image) ---
+openpyxl>=3.1          # engine pandas uses to write .xlsx files
+reportlab>=4.0         # builds PDF documents (timetable tables)
+matplotlib>=3.8        # draws the timetable as a PNG image
+
+# --- Tests ---
+pytest>=8.0            # runs the files in tests/
+
+
