@@ -127,9 +127,10 @@ classDiagram
 ```
 
 ### Notes de conception
+- **Héritage en base de données (Class Table Inheritance)** : une table mère `utilisateur` (id, nom, email, password_hash, role) et trois tables filles (`administrateur`, `enseignant`, `etudiant`) reliées par `id_utilisateur` avec `ON DELETE CASCADE`.
 - **Salle.type** : `amphi`, `salle` ou `labo`. **Salle.equipements** : liste séparée par des virgules (ex. `projecteur,ordinateurs`).
-- **Seance.jour / creneau** : emploi du temps hebdomadaire sur des créneaux fixes
-  (0 = 08:30–10:15, 1 = 10:30–12:15, 2 = 14:00–15:45, 3 = 16:00–17:45), du lundi au samedi.
+- **Seance.jour / creneau** : emploi du temps hebdomadaire sur 5 créneaux fixes
+  (0 = 09:00–10:30, 1 = 10:45–12:15, 2 = 12:30–14:00, 3 = 14:15–15:45, 4 = 16:00–17:30), du lundi au vendredi.
 - **Cours** = les besoins à planifier (entrée du générateur) ; **Seance** = le résultat placé dans l'emploi du temps.
 - **Reservation.statut** : `en_attente`, `validee` ou `rejetee`.
 - **Indisponibilite.creneau** vide = indisponible toute la journée.
