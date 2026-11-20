@@ -39,7 +39,7 @@ classDiagram
         +rechercher_salle_libre(jour, creneau)
     }
 
-    class Filliere {
+    class Filiere {
         +str id
         +str nom
     }
@@ -48,7 +48,7 @@ classDiagram
         +str id
         +str nom
         +int effectif
-        +str id_filliere
+        +str id_filiere
     }
 
     class Salle {
@@ -112,7 +112,7 @@ classDiagram
     Utilisateur <|-- Etudiant
 
     %% Associations
-    Filliere "1" --> "*" Groupe : contient
+    Filiere "1" --> "*" Groupe : contient
     Groupe "1" --> "*" Etudiant : contient
     Groupe "1" --> "*" Cours : suit
     Enseignant "1" --> "*" Cours : assure
