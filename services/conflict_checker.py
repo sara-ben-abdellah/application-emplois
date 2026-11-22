@@ -80,7 +80,7 @@ def verifier_conflits_seance(seance, salle, groupe, jour: str, creneau: int, sea
     return conflits
 
 
-def verifier_conflits_reservation(id_enseignant, id_salle, date_texte, creneau, seances_placees, creneaux_bloques, indisponibilites, reservations, id_reservation_ignoree=None) -> list[str]:
+def verifier_conflits_reservation(id_enseignant, id_salle, date_texte, creneau, seances_placees, creneaux_bloques, indisponibilites, reservations) -> list[str]:
     r_conflits = []  
     jour = date_vers_jour(date_texte)      
 
@@ -119,7 +119,6 @@ def verifier_conflits_reservation(id_enseignant, id_salle, date_texte, creneau, 
     for res in reservations:
         if (
             res.statut == "validee"
-            and res.id != id_reservation_ignoree
             and res.id_salle == id_salle
             and res.date == date_texte
             and res.creneau == creneau
