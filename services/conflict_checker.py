@@ -1,7 +1,7 @@
 from datetime import date
 from database.db import JOURS
 
-#helpers pour un code clean est lisible
+# helpers pour un code clean est lisible
 
 def date_vers_jour(date_texte: str): # nous donne le jour d'une certain date exemple : "2026-11-20" -> vendredi 
     date_objet = date.fromisoformat(date_texte)
@@ -20,84 +20,54 @@ def parser_equipements(texte_equipements: str) -> list[str]: # supprimer les esp
             resultat.append(element_propre)
     return resultat
 
-def est_meme_seance(seance_a, seance_b) : # skip la meme seance en cours de verification 
-    if seance_a is seance_b:
-        return True
-    if seance_a.id is not None and seance_a.id == seance_b.id:
-        return True
-    return False
 
+# Fonction principale qui regroupe les 8 conflis et retourne la liste des conflits detectes 
+def verifier_conflits_seance(seance, salle, groupe, jour: str, creneau: int, seances_placees: list, creneaux_bloques: list, indisponibilites: list, reservations: list) -> list[str]:
+    conflits = []
 
-# Verifie si la salle est deja utilisee par une autre seance sur ce creneau
-def salle_occupee(seance, salle, jour: str, creneau: int, seances_placees: list) -> bool:
+    # 1. Verifie si la salle, l'enseignant ou le groupe sont deja occupes sur ce creneau
     for autre in seances_placees:
-        if (
-            not est_meme_seance(seance, autre)
-            and autre.jour == jour
-            and autre.creneau == creneau
-            and autre.id_salle == salle.id
-        ):
-            return True
-    return False
+        # skip la meme seance en cours de verification
+        if autre is seance or (seance.id is not None and autre.id == seance.id):
+            continue
 
-# Verifie si l'enseignant donne deja une autre seance sur ce creneau
-def enseignant_occupe(seance, jour: str, creneau: int, seances_placees: list) -> bool:
-    for autre in seances_placees:
-        if (
-            not est_meme_seance(seance, autre)
-            and autre.jour == jour
-            and autre.creneau == creneau
-            and autre.id_enseignant == seance.id_enseignant
-        ):
-            return True
-    return False
+        if autre.jour == jour and autre.creneau == creneau:
+            if autre.id_salle == salle.id:
+                conflits.append(f"La salle {salle.nom} est déjà occupée ({jour}, créneau {creneau}).")
+            if autre.id_enseignant == seance.id_enseignant:
+                conflits.append(f"L'enseignant est déjà occupé ({jour}, créneau {creneau}).")
+            if autre.id_groupe == seance.id_groupe:
+                conflits.append(f"Le groupe {groupe.nom} a déjà une séance ({jour}, créneau {creneau}).")
 
-# Verifie si le groupe assiste deja a une autre seance sur ce creneau
-def groupe_occupe(seance, jour: str, creneau: int, seances_placees: list) -> bool:
-    for autre in seances_placees:
-        if (
-            not est_meme_seance(seance, autre)
-            and autre.jour == jour
-            and autre.creneau == creneau
-            and autre.id_groupe == seance.id_groupe
-        ):
-            return True
-    return False
+    # 2. Verifie si le groupe contient plus d'etudiants que la capacite de salle
+    if groupe.effectif > salle.capacite:
+        conflits.append(
+            f"Capacité insuffisante : {salle.nom} ({salle.capacite} places) "
+            f"ne peut pas accueillir {groupe.nom} ({groupe.effectif} étudiants)."
+        )
 
-# Verifie si le groupe contient plus d'etudiants que la capacite de salle
-def capacite_insuffisante(salle, groupe) -> bool:
-    return groupe.effectif > salle.capacite
-
-#verifie les equipements
-def equipements_manquants(seance, salle) -> list[str]:
+    # 3. Verifie les equipements
     requis = parser_equipements(seance.equipement_requis)
     disponibles = parser_equipements(salle.equipements)
-
-    manquants = []
     for element in requis:
         if element not in disponibles:
-            manquants.append(element)
-    return manquants
+            conflits.append(f"Équipement manquant dans {salle.nom} : {element}.")
 
-# Verifie si (jour, creneau) sont dans les creneaux bloques de l'etablissement
-def creneau_bloque(jour: str, creneau: int, creneaux_bloques: list) -> bool:
+    # 4. Verifie si (jour, creneau) sont dans les creneaux bloques de l'etablissement
     for bloque in creneaux_bloques:
         if bloque.jour == jour and bloque.creneau == creneau:
-            return True
-    return False
+            conflits.append(f"Le créneau ({jour}, créneau {creneau}) est bloqué par l'établissement.")
 
-# verifie si un enseignant est indisponible
-def enseignant_indisponible(seance, jour, creneau, indisponibilites) -> bool:
+    # 5. Verifie si un enseignant est indisponible
     for ind in indisponibilites:
         if (
             (ind.creneau is None or ind.creneau == creneau)
             and ind.id_enseignant == seance.id_enseignant
             and date_vers_jour(ind.date) == jour
         ):
-            return True
-    return False
-#verifie si la salle est deja reservee
-def salle_reservee(salle, jour, creneau, reservations) -> bool:
+            conflits.append(f"L'enseignant a signalé une indisponibilité ({jour}, créneau {creneau}).")
+
+    # 6. Verifie si la salle est deja reservee
     for res in reservations:
         if (
             res.statut == "validee"
@@ -105,40 +75,55 @@ def salle_reservee(salle, jour, creneau, reservations) -> bool:
             and date_vers_jour(res.date) == jour
             and res.creneau == creneau
         ):
-            return True
-    return False
-
-# Fonction principale qui regroupe les 8 conflis et retourne la liste des conflits detectes
-def verifier_conflits_seance(seance, salle, groupe, jour: str, creneau: int, seances_placees: list, creneaux_bloques: list, indisponibilites: list, reservations: list) -> list[str]:
-    conflits = []
-    if salle_occupee(seance, salle, jour, creneau, seances_placees):
-        conflits.append(f"La salle {salle.nom} est dejà occupée ({jour}, créneau {creneau}).")
-
-    if enseignant_occupe(seance, jour, creneau, seances_placees):
-        conflits.append(f"L'enseignant est déjà occupé ({jour}, créneau {creneau}).")
-
-    if groupe_occupe(seance, jour, creneau, seances_placees):
-        conflits.append(f"Le groupe {groupe.nom} a déjà une séance ({jour}, créneau {creneau}).")
-
-    if capacite_insuffisante(salle, groupe):
-        conflits.append(
-            f"Capacité insuffisante : {salle.nom} ({salle.capacite} places) "
-            f"ne peut pas accueillir {groupe.nom} ({groupe.effectif} étudiants)."
-        )
-
-    manquants = equipements_manquants(seance, salle)
-    if manquants:
-        liste_texte = ", ".join(manquants)
-        conflits.append(f"Équipement(s) manquant(s) dans {salle.nom} : {liste_texte}.")
-
-    if creneau_bloque(jour, creneau, creneaux_bloques):
-        conflits.append(f"Le créneau ({jour}, créneau {creneau}) est bloqué par l'établissement.")
-
-    if enseignant_indisponible(seance, jour, creneau, indisponibilites):
-        conflits.append(f"L'enseignant a signalé une indisponibilité ({jour}, créneau {creneau}).")
-
-    if salle_reservee(salle, jour, creneau, reservations):
-        conflits.append(f"La salle {salle.nom} fait l'objet d'une réservation validée ({jour}, créneau {creneau}).")
+            conflits.append(f"La salle {salle.nom} fait l'objet d'une réservation validée ({jour}, créneau {creneau}).")
 
     return conflits
 
+
+def verifier_conflits_reservation(id_enseignant, id_salle, date_texte, creneau, seances_placees, creneaux_bloques, indisponibilites, reservations, id_reservation_ignoree=None) -> list[str]:
+    r_conflits = []  
+    jour = date_vers_jour(date_texte)      
+
+    # verifier si la date de reservation n'est pas dans le weekend
+    if jour is None:
+        r_conflits.append("la date de reservation coincide avec le weekend")
+
+    # verifier si la date de reservation n'est pas dans le passe
+    if date.fromisoformat(date_texte) < date.today():
+        r_conflits.append("date de reservation incorrecte")
+
+    # verifier si le creneau de reservation coincide avec un creneau bloquee
+    for bloque in creneaux_bloques:
+        if bloque.jour == jour and bloque.creneau == creneau:
+            r_conflits.append("ce creneau est bloquee")
+
+    # verifier si une seance est deja programme dans le meme jour et creneau de reservation 
+    for seance in seances_placees:
+        if (
+            seance.jour == jour
+            and seance.creneau == creneau
+            and (seance.id_salle == id_salle or seance.id_enseignant == id_enseignant)
+        ): 
+            r_conflits.append("une seance est deja programmee dans ce jour et creneau")
+
+    # verifier si l'enseignant qui fait cette reservation est indisponible 
+    for ind in indisponibilites:
+        if (
+            (ind.creneau is None or ind.creneau == creneau)
+            and ind.id_enseignant == id_enseignant
+            and ind.date == date_texte
+        ):
+            r_conflits.append("L'enseignant est indisponible à cette date sur ce créneau")
+
+    # verifie si il ya deja une reservation dans le meme jour et creneau de reservation
+    for res in reservations:
+        if (
+            res.statut == "validee"
+            and res.id != id_reservation_ignoree
+            and res.id_salle == id_salle
+            and res.date == date_texte
+            and res.creneau == creneau
+        ):
+            r_conflits.append("il ya deja une reservation dans ce jour et creneau")
+    
+    return r_conflits
