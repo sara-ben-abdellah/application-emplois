@@ -5,7 +5,13 @@ Remplit la base de données avec un jeu de données de démonstration réaliste
 """
 
 import hashlib
-from db import get_connection, init_db
+
+# Permet d'exécuter seed.py aussi bien depuis la racine (`python -m database.seed`)
+# que directement (`python database/seed.py`).
+try:
+    from database.db import get_connection, init_db
+except ModuleNotFoundError:
+    from db import get_connection, init_db
 
 
 def hasher_mot_de_passe(mot_de_passe: str) -> str:
@@ -191,7 +197,7 @@ def seed_db():
         )
 
         # 5. SEANCES A PLANIFIER (jour=NULL, creneau=NULL, id_salle=NULL)
-        # Le générateur automatique (services/scheduler.py) remplira jour, creneau et id_salle.
+        # Le générateur automatique (services/generateur_emploi.py) remplira jour, creneau et id_salle.
         seances_a_planifier = [
             # Groupe ID-G1 (32 étudiants -> nécessite une salle de capacité >= 32)
             ("Python pour la Data Science", "cours", prof_khali, ids_groupes["ID-G1"], "projecteur"),
@@ -235,7 +241,7 @@ def seed_db():
         print("Comptes de test :")
         print("  - Admin      : admin@fstt.ac.ma       / admin123")
         print("  - Enseignant : s.khali@fstt.ac.ma     / prof123")
-        print("  - Étudiant   : mezouar@etu.fstt.ac.ma  / etu123")
+        print("  - Étudiant   : mezwar@etu.fstt.ac.ma  / etu123")
 
     except Exception as erreur:
         connexion.rollback()
