@@ -26,7 +26,13 @@ from services.reservations import (
     rejeter_reservation
 )
 
-from services.export import exporter_statistiques_csv
+from services.export import (
+    exporter_statistiques_csv,
+    generer_excel_bytes,
+    generer_pdf_bytes,
+    preparer_lignes_emploi,
+    preparer_lignes_statistiques,
+)
 from services.qr_service import qr_emploi_groupe, generer_qr
 
 from ui.theme import (
@@ -635,6 +641,30 @@ def formater_creneau(creneau):
     return "Non planifié"
 
 
+def boutons_export_tableau(lignes, titre, nom_base, cle):
+    if not lignes:
+        return
+    col_excel, col_pdf = st.columns(2)
+    with col_excel:
+        st.download_button(
+            label="Télécharger en Excel (.xlsx)",
+            data=generer_excel_bytes(lignes, nom_feuille=titre),
+            file_name=f"{nom_base}.xlsx",
+            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            key=f"export_excel_{cle}",
+            use_container_width=True,
+        )
+    with col_pdf:
+        st.download_button(
+            label="Télécharger en PDF (.pdf)",
+            data=generer_pdf_bytes(lignes, titre=titre),
+            file_name=f"{nom_base}.pdf",
+            mime="application/pdf",
+            key=f"export_pdf_{cle}",
+            use_container_width=True,
+        )
+
+
 def afficher_entete(page):
 
     breadcrumb, titre, description = PAGES[page]
@@ -1177,6 +1207,9 @@ if page == "Tableau de bord":
 
     st.subheader("◈ Export des statistiques")
 
+    lignes_stats = preparer_lignes_statistiques()
+    boutons_export_tableau(lignes_stats, "Statistiques du campus", "statistiques", "dashboard_stats")
+
     if st.button("Préparer le fichier CSV", key="preparer_stats_csv"):
         try:
             chemin = exporter_statistiques_csv()
@@ -1459,6 +1492,15 @@ elif page == "Emploi du temps":
     col_total.metric("Séances affichées", len(seances_filtrees))
     col_planifiees.metric("Séances planifiées", nb_planifiees)
     col_non_planifiees.metric("Séances non planifiées", nb_non_planifiees)
+
+    if seances_filtrees:
+        lignes_export_emploi = preparer_lignes_emploi(seances_filtrees)
+        boutons_export_tableau(
+            lignes_export_emploi,
+            "Emploi du temps",
+            "emploi_du_temps",
+            "admin_emploi",
+        )
 
     st.divider()
 
@@ -2166,6 +2208,12 @@ elif page == "Réservations":
             use_container_width=True,
             hide_index=True
         )
+        boutons_export_tableau(
+            lignes,
+            "Historique des réservations",
+            "historique_reservations",
+            "admin_reservations",
+        )
 
     else:
 
@@ -2211,18 +2259,21 @@ elif page == "Utilisateurs et ressources":
 
         if administrateurs:
 
+            lignes_admins = [
+                {
+                    "Nom": a.nom,
+                    "Email": a.email,
+                    "Poste": a.poste
+                }
+                for a in administrateurs
+            ]
+
             afficher_tableau(
-                pd.DataFrame([
-                    {
-                        "Nom": a.nom,
-                        "Email": a.email,
-                        "Poste": a.poste
-                    }
-                    for a in administrateurs
-                ]),
+                pd.DataFrame(lignes_admins),
                 use_container_width=True,
                 hide_index=True
             )
+            boutons_export_tableau(lignes_admins, "Administrateurs", "administrateurs", "tab_admins")
 
         else:
 
@@ -2238,18 +2289,21 @@ elif page == "Utilisateurs et ressources":
 
         if enseignants:
 
+            lignes_enseignants = [
+                {
+                    "Nom": e.nom,
+                    "Email": e.email,
+                    "Département": e.departement
+                }
+                for e in enseignants
+            ]
+
             afficher_tableau(
-                pd.DataFrame([
-                    {
-                        "Nom": e.nom,
-                        "Email": e.email,
-                        "Département": e.departement
-                    }
-                    for e in enseignants
-                ]),
+                pd.DataFrame(lignes_enseignants),
                 use_container_width=True,
                 hide_index=True
             )
+            boutons_export_tableau(lignes_enseignants, "Enseignants", "enseignants", "tab_enseignants")
 
         else:
 
@@ -2283,6 +2337,7 @@ elif page == "Utilisateurs et ressources":
                 use_container_width=True,
                 hide_index=True
             )
+            boutons_export_tableau(lignes, "Étudiants", "etudiants", "tab_etudiants")
 
         else:
 
@@ -2298,19 +2353,22 @@ elif page == "Utilisateurs et ressources":
 
         if salles:
 
+            lignes_salles = [
+                {
+                    "Nom": s.nom,
+                    "Type": s.type_salle,
+                    "Capacité": s.capacite,
+                    "Équipements": s.equipements
+                }
+                for s in salles
+            ]
+
             afficher_tableau(
-                pd.DataFrame([
-                    {
-                        "Nom": s.nom,
-                        "Type": s.type_salle,
-                        "Capacité": s.capacite,
-                        "Équipements": s.equipements
-                    }
-                    for s in salles
-                ]),
+                pd.DataFrame(lignes_salles),
                 use_container_width=True,
                 hide_index=True
             )
+            boutons_export_tableau(lignes_salles, "Salles", "salles", "tab_salles")
 
         else:
 
@@ -2341,6 +2399,7 @@ elif page == "Utilisateurs et ressources":
                 use_container_width=True,
                 hide_index=True
             )
+            boutons_export_tableau(lignes, "Groupes", "groupes", "tab_groupes")
 
         else:
 

@@ -12,6 +12,11 @@ from models.salle import Salle
 from models.reservation import Reservation
 from services.generateur_emploi import signaler_indisponibilite
 from services.reservations import enregistrer_demande, rechercher_salle_libres
+from services.export import (
+    generer_excel_bytes,
+    generer_pdf_bytes,
+    preparer_lignes_emploi,
+)
 from ui.theme import (
     NOM_APP,
     appliquer_theme,
@@ -707,6 +712,27 @@ if page == "Mon emploi du temps":
         "Consultez vos séances et ouvrez leurs détails. "
         "La gestion des séances est réservée à l'administration."
     )
+    if seances:
+        lignes_export = preparer_lignes_emploi(seances)
+        col_excel, col_pdf = st.columns(2)
+        with col_excel:
+            st.download_button(
+                label="Télécharger en Excel (.xlsx)",
+                data=generer_excel_bytes(lignes_export, nom_feuille="Emploi du temps"),
+                file_name="mon_emploi_du_temps.xlsx",
+                mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                key="teacher_export_excel",
+                use_container_width=True,
+            )
+        with col_pdf:
+            st.download_button(
+                label="Télécharger en PDF (.pdf)",
+                data=generer_pdf_bytes(lignes_export, titre=f"Emploi du temps - {enseignant.nom}"),
+                file_name="mon_emploi_du_temps.pdf",
+                mime="application/pdf",
+                key="teacher_export_pdf",
+                use_container_width=True,
+            )
     afficher_seances(seances)
 
 
@@ -884,3 +910,22 @@ elif page == "Mes réservations":
                 "Statut": reservation.statut,
             })
         afficher_tableau(pd.DataFrame(lignes))
+        col_excel, col_pdf = st.columns(2)
+        with col_excel:
+            st.download_button(
+                label="Télécharger en Excel (.xlsx)",
+                data=generer_excel_bytes(lignes, nom_feuille="Mes réservations"),
+                file_name="mes_reservations.xlsx",
+                mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                key="teacher_resas_export_excel",
+                use_container_width=True,
+            )
+        with col_pdf:
+            st.download_button(
+                label="Télécharger en PDF (.pdf)",
+                data=generer_pdf_bytes(lignes, titre=f"Réservations - {enseignant.nom}"),
+                file_name="mes_reservations.pdf",
+                mime="application/pdf",
+                key="teacher_resas_export_pdf",
+                use_container_width=True,
+            )

@@ -14,6 +14,11 @@ from models.enseignant import Enseignant
 from models.salle import Salle
 
 from services.reservations import rechercher_salle_libres
+from services.export import (
+    generer_excel_bytes,
+    generer_pdf_bytes,
+    preparer_lignes_emploi,
+)
 
 from ui.theme import (
     appliquer_theme,
@@ -703,6 +708,27 @@ if page == "Mon emploi du temps":
 
     st.divider()
     st.subheader("◈ Emploi du temps de mon groupe")
+    if seances:
+        lignes_export = preparer_lignes_emploi(seances)
+        col_excel, col_pdf = st.columns(2)
+        with col_excel:
+            st.download_button(
+                label="Télécharger en Excel (.xlsx)",
+                data=generer_excel_bytes(lignes_export, nom_feuille=groupe.nom),
+                file_name=f"emploi_{groupe.nom}.xlsx",
+                mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                key="student_export_excel",
+                use_container_width=True,
+            )
+        with col_pdf:
+            st.download_button(
+                label="Télécharger en PDF (.pdf)",
+                data=generer_pdf_bytes(lignes_export, titre=f"Emploi du temps - {groupe.nom}"),
+                file_name=f"emploi_{groupe.nom}.pdf",
+                mime="application/pdf",
+                key="student_export_pdf",
+                use_container_width=True,
+            )
     afficher_emploi(seances)
 
 

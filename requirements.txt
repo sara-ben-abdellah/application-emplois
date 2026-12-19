@@ -4,3 +4,5 @@ altair
 qrcode
 Pillow
 jinja2
+openpyxl
+fpdf2
