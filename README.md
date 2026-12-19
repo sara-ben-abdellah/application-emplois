@@ -162,6 +162,13 @@ classDiagram
         +exporter_statistiques_csv(nom_fichier)$ str
     }
 
+    class qr_service {
+        <<service>>
+        +generer_qr(donnees, box_size, border)$ bytes
+        +lire_champ(element, cle, defaut)$ Any
+        +qr_emploi_groupe(groupe_nom, seances)$ str
+    }
+
     %% ===== HÉRITAGE =====
     Utilisateur <|-- Admin
     Utilisateur <|-- Enseignant
@@ -185,13 +192,14 @@ classDiagram
     reservations ..> Reservation : gère
     reservations ..> Salle : recherche
     export ..> generateur_emploi : lit statistiques
+    qr_service ..> Seance : formate
 ```
 
 ### Notes de conception
 - **Architecture en couches** :
   - `database/` : schéma SQLite (`db.py`) et données de démonstration (`seed.py`).
   - `models/` : 11 classes métier suivant le pattern **Active Record** (chaque classe encapsule ses attributs et ses opérations CRUD SQLite).
-  - `services/` : 4 modules fonctionnels contenant la logique métier (détection de conflits, génération d'emploi du temps, gestion des réservations, export CSV).
+  - `services/` : 5 modules fonctionnels contenant la logique métier (détection de conflits, génération d'emploi du temps, gestion des réservations, export CSV, génération de QR codes).
   - `pages/` : interface utilisateur Streamlit (`login.py`, `admin.py`, `teacher.py`, `student.py`).
 - **Héritage en base de données (Class Table Inheritance)** : une table mère `utilisateur` (`id`, `nom`, `email`, `password_hash`, `role`) et trois tables filles (`administrateur`, `enseignant`, `etudiant`) reliées par `id_utilisateur` avec `ON DELETE CASCADE`. En Python, la table `administrateur` correspond à la classe `Admin`.
 - **Salle.type_salle** (colonne SQL `type`) : `amphi`, `salle` ou `labo`. **Salle.equipements** : chaîne séparée par des virgules (ex. `projecteur,ordinateurs`).
