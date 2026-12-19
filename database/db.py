@@ -143,6 +143,10 @@ def init_db():
                 REFERENCES groupe(id),
             FOREIGN KEY (id_salle)
                 REFERENCES salle(id),
+            CHECK (
+                (jour IS NULL AND creneau IS NULL AND id_salle IS NULL)
+                OR (jour IS NOT NULL AND creneau IS NOT NULL AND id_salle IS NOT NULL)
+            ),
             UNIQUE (id_enseignant, jour, creneau),
             UNIQUE (id_groupe, jour, creneau),
             UNIQUE (id_salle, jour, creneau)

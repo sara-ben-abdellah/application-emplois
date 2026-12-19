@@ -1,3 +1,4 @@
+from datetime import date
 from services.conflict_checker import verifier_conflits_seance
 from models.salle import Salle
 from models.creneau_bloque import CreneauBloque
@@ -12,11 +13,11 @@ from services.conflict_checker import date_vers_jour
 
 
 
-def trouver_meilleur_salle(seance, groupe, jour, creneau, salles, seances_placees, creneaux_bloques, indisponiblites, reservations):
+def trouver_meilleur_salle(seance, groupe, jour, creneau, salles, seances_placees, creneaux_bloques, indisponibilites, reservations):
     for salle in salles : 
         if salle.type_salle == "labo" and seance.type_seance != "tp":
             continue
-        conflits = verifier_conflits_seance(seance, salle, groupe, jour, creneau, seances_placees, creneaux_bloques, indisponiblites, reservations)
+        conflits = verifier_conflits_seance(seance, salle, groupe, jour, creneau, seances_placees, creneaux_bloques, indisponibilites, reservations)
         if not conflits:
             return salle
     return None
@@ -40,12 +41,16 @@ def genere_emploi_du_temps(): # pour l'admin
 
     seances_placees = []
     seances_non_placees = []
+    charge_par_creneau = {c: 0 for c in range(len(CRENEAUX))}
+    charge_par_jour = {j: 0 for j in JOURS}
 
     for seance in toutes_les_seances:
         groupe = groupes_par_id[seance.id_groupe]
         placee = False
-        for creneau in range(len(CRENEAUX)):
-            for jour in JOURS:
+        creneaux_tries = sorted(range(len(CRENEAUX)), key=lambda c: charge_par_creneau[c])
+        jours_tries = sorted(JOURS, key=lambda j: charge_par_jour[j])
+        for creneau in creneaux_tries:
+            for jour in jours_tries:
                 salle_choisie = trouver_meilleur_salle(seance, groupe, jour, creneau, salles, seances_placees, creneaux_bloques, indisponibilites, reservations )
                 if salle_choisie is not None:
                     seance.jour = jour
@@ -53,6 +58,8 @@ def genere_emploi_du_temps(): # pour l'admin
                     seance.id_salle = salle_choisie.id
                     seance.update()
                     seances_placees.append(seance)
+                    charge_par_creneau[creneau] += 1
+                    charge_par_jour[jour] += 1
                     placee = True
                     break
             if placee:
@@ -64,11 +71,12 @@ def genere_emploi_du_temps(): # pour l'admin
 
                 
 def signaler_indisponibilite(id_enseignant, date_texte, creneau, motif=""): #pour l'enseignant
+    jour = date_vers_jour(date_texte)
+    if jour is None or date.fromisoformat(date_texte) < date.today():
+        return None, [], []
+
     indispo = Indisponibilite(None, id_enseignant, date_texte, creneau, motif)
     indispo.save()
-    jour = date_vers_jour(date_texte)
-    if jour is None:
-        return indispo, []
     
     salles = Salle.getall()
     toutes_les_seances = Seance.getall()
@@ -80,9 +88,8 @@ def signaler_indisponibilite(id_enseignant, date_texte, creneau, motif=""): #pou
     for g in Groupe.getall():
         groupes_par_id[g.id] = g
 
-    seances_deplacee = []
-
-
+    seances_deplacees = []
+    seances_non_placees = []
 
     for seance in toutes_les_seances:
         if (
@@ -102,7 +109,7 @@ def signaler_indisponibilite(id_enseignant, date_texte, creneau, motif=""): #pou
                         seance.creneau = nouveau_creneau
                         seance.id_salle = salle_choisie.id
                         seance.update()
-                        seances_deplacee.append(seance)
+                        seances_deplacees.append(seance)
                         placee = True
                         break
                 if placee:
@@ -112,7 +119,8 @@ def signaler_indisponibilite(id_enseignant, date_texte, creneau, motif=""): #pou
                 seance.creneau = None
                 seance.id_salle = None
                 seance.update()
-    return indispo, seances_deplacee
+                seances_non_placees.append(seance)
+    return indispo, seances_deplacees, seances_non_placees
 
 
 def planifier_seance_manuelle(seance, id_salle, jour, creneau): # pour l'admin (ajout ou modification manuelle)

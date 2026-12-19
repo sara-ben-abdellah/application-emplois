@@ -451,19 +451,19 @@ def afficher_entete(page):
                 </div>
             </div>
             <div class="app-user">
-                <div class="app-user-avatar">{initiale}</div>
+                <div class="app-user-avatar">{escape(initiale)}</div>
                 <div>
-                    <div class="app-user-name">{nom_etudiant}</div>
+                    <div class="app-user-name">{escape(nom_etudiant)}</div>
                     <div class="app-user-role">ÉTUDIANT</div>
                 </div>
             </div>
         </div>
         <div class="app-header-divider"></div>
         <div class="app-breadcrumb">
-            PUI SYSTEM &nbsp; / &nbsp; ESPACE ÉTUDIANT &nbsp; / &nbsp; {breadcrumb}
+            PUI SYSTEM &nbsp; / &nbsp; ESPACE ÉTUDIANT &nbsp; / &nbsp; {escape(breadcrumb)}
         </div>
-        <div class="app-page-title">{titre}</div>
-        <div class="app-page-description">{description}</div>
+        <div class="app-page-title">{escape(titre)}</div>
+        <div class="app-page-description">{escape(description)}</div>
     </div>
     """)
 

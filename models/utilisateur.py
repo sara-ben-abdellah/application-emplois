@@ -25,19 +25,27 @@ class Utilisateur:
             return utilisateur
         return None
 
-    def save(self):
-        connexion = get_connection()
+    def save(self, connexion=None):
+        connexion_externe = connexion is not None
+        if not connexion_externe:
+            connexion = get_connection()
         try:
             curseur = connexion.cursor()
             curseur.execute(
                 "INSERT INTO utilisateur (nom, email, password_hash, role) VALUES (?, ?, ?, ?)",
                 (self.nom, self.email, self.password, self.role),
             )
-            connexion.commit()
+            if not connexion_externe:
+                connexion.commit()
             self.id = curseur.lastrowid
             return self.id
+        except Exception:
+            if not connexion_externe:
+                connexion.rollback()
+            raise
         finally:
-            connexion.close()
+            if not connexion_externe:
+                connexion.close()
 
     @classmethod
     def getbyid(cls, id_utilisateur):
@@ -51,7 +59,7 @@ class Utilisateur:
             ligne = curseur.fetchone()
             if ligne is None:
                 return None
-            return cls(
+            return Utilisateur(
                 id=ligne["id"],
                 nom=ligne["nom"],
                 email=ligne["email"],
@@ -73,7 +81,7 @@ class Utilisateur:
             ligne = curseur.fetchone()
             if ligne is None:
                 return None
-            return cls(
+            return Utilisateur(
                 id=ligne["id"],
                 nom=ligne["nom"],
                 email=ligne["email"],

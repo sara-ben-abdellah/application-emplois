@@ -6,15 +6,20 @@ class Enseignant(Utilisateur):
         super().__init__(id, nom, email, password, role="enseignant")
         self.departement = departement
     def save(self):
-        super().save()
         connexion = get_connection()
         try:
+            super().save(connexion=connexion)
             curseur = connexion.cursor()
             curseur.execute(
-                "INSERT INTO enseignant (id_utilisateur, departement) VALUES (?,?)", (self.id, self.departement)
+                "INSERT INTO enseignant (id_utilisateur, departement) VALUES (?,?)",
+                (self.id, self.departement),
             )
             connexion.commit()
             return self.id
+        except Exception:
+            connexion.rollback()
+            self.id = None
+            raise
         finally:
             connexion.close()
 

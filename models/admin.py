@@ -6,15 +6,20 @@ class Admin(Utilisateur):
         super().__init__(id, nom, email, password, role="admin")
         self.poste = poste
     def save(self):
-        super().save()
         connexion = get_connection()
         try:
+            super().save(connexion=connexion)
             curseur = connexion.cursor()
             curseur.execute(
-                "INSERT INTO administrateur (id_utilisateur, poste) VALUES (?,?)", (self.id, self.poste)
+                "INSERT INTO administrateur (id_utilisateur, poste) VALUES (?,?)",
+                (self.id, self.poste),
             )
             connexion.commit()
             return self.id
+        except Exception:
+            connexion.rollback()
+            self.id = None
+            raise
         finally:
             connexion.close()
 

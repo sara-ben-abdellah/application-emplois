@@ -6,10 +6,7 @@ import html
 from database.db import JOURS, CRENEAUX
 
 from models.utilisateur import Utilisateur
-try:
-    from models.administrateur import Admin
-except ImportError:
-    from models.administrateur import Admin
+from models.admin import Admin
 from models.enseignant import Enseignant
 from models.etudiant import Etudiant
 from models.filiere import Filiere
@@ -24,16 +21,10 @@ from services.generateur_emploi import (
     planifier_seance_manuelle
 )
 
-try:
-    from services.reservations import (
-        valider_reservation,
-        rejeter_reservation
-    )
-except ImportError:
-    from services.reservations import (
-        valider_reservation,
-        rejeter_reservation
-    )
+from services.reservations import (
+    valider_reservation,
+    rejeter_reservation
+)
 
 from services.export import exporter_statistiques_csv
 from services.qr_service import qr_emploi_groupe, generer_qr
@@ -619,6 +610,31 @@ def deconnexion():
     st.switch_page("pages/login.py")
 
 
+def ajouter_message_flash(niveau, texte):
+    messages = st.session_state.setdefault("admin_flash_messages", [])
+    messages.append((niveau, texte))
+
+
+def afficher_messages_flash():
+    messages = st.session_state.pop("admin_flash_messages", [])
+    for niveau, texte in messages:
+        if niveau == "success":
+            st.success(texte)
+        elif niveau == "warning":
+            st.warning(texte)
+        elif niveau == "error":
+            st.error(texte)
+        else:
+            st.info(texte)
+
+
+def formater_creneau(creneau):
+    if creneau is not None and 0 <= creneau < len(CRENEAUX):
+        debut, fin = CRENEAUX[creneau]
+        return f"{debut} - {fin}"
+    return "Non planifié"
+
+
 def afficher_entete(page):
 
     breadcrumb, titre, description = PAGES[page]
@@ -657,12 +673,12 @@ def afficher_entete(page):
             <div class="app-user">
 
                 <div class="app-user-avatar">
-                    {initiale}
+                    {html.escape(initiale)}
                 </div>
 
                 <div>
                     <div class="app-user-name">
-                        {nom_admin}
+                        {html.escape(nom_admin)}
                     </div>
 
                     <div class="app-user-role">
@@ -678,15 +694,15 @@ def afficher_entete(page):
 
         <div class="app-breadcrumb">
             PUI SYSTEM &nbsp; / &nbsp; ADMINISTRATION
-            &nbsp; / &nbsp; {breadcrumb}
+            &nbsp; / &nbsp; {html.escape(breadcrumb)}
         </div>
 
         <div class="app-page-title">
-            {titre}
+            {html.escape(titre)}
         </div>
 
         <div class="app-page-description">
-            {description}
+            {html.escape(description)}
         </div>
 
     </div>
@@ -956,6 +972,7 @@ with col_theme:
     bouton_changer_theme(cle="theme_admin")
 
 afficher_entete(page)
+afficher_messages_flash()
 
 
 # =========================================================
@@ -1271,24 +1288,22 @@ elif page == "Emploi du temps":
 
                 placees, non_placees = genere_emploi_du_temps()
 
-            st.success(
+            ajouter_message_flash(
+                "success",
                 f"Génération terminée : {len(placees)} séance(s) planifiée(s)."
             )
 
             if non_placees:
 
-                st.warning(
-                    f"{len(non_placees)} séance(s) n'ont pas pu être planifiées."
+                details_non_placees = "\n".join(
+                    f"- {seance.matiere} — {seance.type_seance} — Groupe {seance.id_groupe}"
+                    for seance in non_placees
                 )
 
-                st.write("Séances non planifiées :")
-
-                for seance in non_placees:
-
-                    st.write(
-                        f"- {seance.matiere} — "
-                        f"{seance.type_seance} — Groupe {seance.id_groupe}"
-                    )
+                ajouter_message_flash(
+                    "warning",
+                    f"{len(non_placees)} séance(s) n'ont pas pu être planifiées :\n{details_non_placees}"
+                )
 
             st.rerun()
 
@@ -1632,7 +1647,8 @@ elif page == "Emploi du temps":
                         succes, conflits = False, [str(erreur)]
 
                     if succes:
-                        st.success(
+                        ajouter_message_flash(
+                            "success",
                             "Séance mise à jour." if est_modification else "Séance ajoutée."
                         )
                         st.session_state.pop("calendar_action", None)
@@ -1928,7 +1944,7 @@ elif page == "Planification manuelle":
 
                     if succes:
 
-                        st.success("Séance planifiée avec succès.")
+                        ajouter_message_flash("success", "Séance planifiée avec succès.")
                         st.rerun()
 
                     else:
@@ -1990,7 +2006,7 @@ elif page == "Planification manuelle":
 
                 if succes:
 
-                    st.success("Séance planifiée avec succès.")
+                    ajouter_message_flash("success", "Séance planifiée avec succès.")
                     st.rerun()
 
                 else:
@@ -2070,7 +2086,7 @@ elif page == "Réservations":
 
             st.write(f"Date : {reservation.date}")
 
-            if reservation.creneau is not None:
+            if reservation.creneau is not None and 0 <= reservation.creneau < len(CRENEAUX):
 
                 debut, fin = CRENEAUX[reservation.creneau]
 
@@ -2092,7 +2108,7 @@ elif page == "Réservations":
 
                     if succes:
 
-                        st.success("Réservation validée.")
+                        ajouter_message_flash("success", "Réservation validée.")
                         st.rerun()
 
                     else:
@@ -2114,7 +2130,7 @@ elif page == "Réservations":
 
                     if succes:
 
-                        st.success("Réservation rejetée.")
+                        ajouter_message_flash("success", "Réservation rejetée.")
                         st.rerun()
 
                     else:
@@ -2141,7 +2157,7 @@ elif page == "Réservations":
                 "Enseignant": enseignant.nom if enseignant else "Inconnu",
                 "Salle": salle.nom if salle else "Inconnue",
                 "Date": reservation.date,
-                "Créneau": reservation.creneau,
+                "Créneau": formater_creneau(reservation.creneau),
                 "Statut": reservation.statut
             })
 

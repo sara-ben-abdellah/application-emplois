@@ -7,15 +7,20 @@ class Etudiant(Utilisateur):
         self.num_apogee = num_apogee
         self.id_groupe = id_groupe
     def save(self):
-        super().save()
         connexion = get_connection()
         try:
+            super().save(connexion=connexion)
             curseur = connexion.cursor()
             curseur.execute(
-                "INSERT INTO etudiant (id_utilisateur, num_apogee, id_groupe) VALUES (?,?,?)", (self.id, self.num_apogee, self.id_groupe)
+                "INSERT INTO etudiant (id_utilisateur, num_apogee, id_groupe) VALUES (?,?,?)",
+                (self.id, self.num_apogee, self.id_groupe),
             )
             connexion.commit()
             return self.id
+        except Exception:
+            connexion.rollback()
+            self.id = None
+            raise
         finally:
             connexion.close()
 

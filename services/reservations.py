@@ -1,3 +1,4 @@
+from datetime import date
 from models.reservation import Reservation
 from models.salle import Salle
 from models.seance import Seance
@@ -23,9 +24,21 @@ def enregistrer_demande (id_enseignant, id_salle, date_texte, creneau, motif="")
 
 def valider_reservation(id_reservation):   #admin
     res = Reservation.getbyid(id_reservation)
-    if res == None :
-        return False, ["Réservation inatrouvable"]
-    conflits = verifier_conflits_reservation(res.id_enseignant, res.id_salle, res.date, res.creneau, Seance.getall(), CreneauBloque.getall(), Indisponibilite.getall(), Reservation.getall() )
+    if res is None:
+        return False, ["Réservation introuvable"]
+    if res.statut != "en_attente":
+        return False, [f"Cette réservation est déjà traitée ({res.statut})."]
+    conflits = verifier_conflits_reservation(
+        res.id_enseignant,
+        res.id_salle,
+        res.date,
+        res.creneau,
+        Seance.getall(),
+        CreneauBloque.getall(),
+        Indisponibilite.getall(),
+        Reservation.getall(),
+        id_reservation_ignoree=res.id,
+    )
     if conflits :
         return False, conflits
     res.update_statut("validee")
@@ -34,13 +47,17 @@ def valider_reservation(id_reservation):   #admin
 
 def rejeter_reservation(id_reservation): #admin
     res = Reservation.getbyid(id_reservation)
-    if res == None:
-        return False, ["Réservation inatrouvable"]
+    if res is None:
+        return False, ["Réservation introuvable"]
+    if res.statut != "en_attente":
+        return False, [f"Cette réservation est déjà traitée ({res.statut})."]
     res.update_statut("rejetee")
     return True, []
 
 
 def rechercher_salle_libres(date_texte, creneau, capacite_min=0, equipements_requis=""): 
+    if date.fromisoformat(date_texte) < date.today():
+        return []
     jour = date_vers_jour(date_texte)
     if jour is None:
         return []

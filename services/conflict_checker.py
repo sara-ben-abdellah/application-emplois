@@ -10,6 +10,9 @@ def date_vers_jour(date_texte: str): # nous donne le jour d'une certain date exe
         return JOURS[indice]
     return None
 
+def est_date_passee(date_texte: str) -> bool:
+    return date.fromisoformat(date_texte) < date.today()
+
 def parser_equipements(texte_equipements: str) -> list[str]: # supprimer les espaces , definir une liste d'apres le split et ignore les lettres en capital(lower()) dans la fonction equipments_manques pour eviter la repitition
     resultat = []
     if not texte_equipements:
@@ -39,6 +42,11 @@ def verifier_conflits_seance(seance, salle, groupe, jour: str, creneau: int, sea
             if autre.id_groupe == seance.id_groupe:
                 conflits.append(f"Le groupe {groupe.nom} a déjà une séance ({jour}, créneau {creneau}).")
 
+    if salle.type_salle == "labo" and seance.type_seance != "tp":
+        conflits.append(
+            f"La salle {salle.nom} est un laboratoire réservé uniquement aux séances de TP."
+        )
+
     # 2. Verifie si le groupe contient plus d'etudiants que la capacite de salle
     if groupe.effectif > salle.capacite:
         conflits.append(
@@ -60,6 +68,8 @@ def verifier_conflits_seance(seance, salle, groupe, jour: str, creneau: int, sea
 
     # 5. Verifie si un enseignant est indisponible
     for ind in indisponibilites:
+        if est_date_passee(ind.date):
+            continue
         if (
             (ind.creneau is None or ind.creneau == creneau)
             and ind.id_enseignant == seance.id_enseignant
@@ -69,6 +79,8 @@ def verifier_conflits_seance(seance, salle, groupe, jour: str, creneau: int, sea
 
     # 6. Verifie si la salle est deja reservee
     for res in reservations:
+        if est_date_passee(res.date):
+            continue
         if (
             res.statut == "validee"
             and res.id_salle == salle.id
@@ -80,7 +92,7 @@ def verifier_conflits_seance(seance, salle, groupe, jour: str, creneau: int, sea
     return conflits
 
 
-def verifier_conflits_reservation(id_enseignant, id_salle, date_texte, creneau, seances_placees, creneaux_bloques, indisponibilites, reservations) -> list[str]:
+def verifier_conflits_reservation(id_enseignant, id_salle, date_texte, creneau, seances_placees, creneaux_bloques, indisponibilites, reservations, id_reservation_ignoree=None) -> list[str]:
     r_conflits = []  
     jour = date_vers_jour(date_texte)      
 
@@ -100,7 +112,9 @@ def verifier_conflits_reservation(id_enseignant, id_salle, date_texte, creneau, 
     # verifier si une seance est deja programme dans le meme jour et creneau de reservation 
     for seance in seances_placees:
         if (
-            seance.jour == jour
+            seance.jour is not None
+            and seance.creneau is not None
+            and seance.jour == jour
             and seance.creneau == creneau
             and (seance.id_salle == id_salle or seance.id_enseignant == id_enseignant)
         ): 
@@ -117,12 +131,16 @@ def verifier_conflits_reservation(id_enseignant, id_salle, date_texte, creneau, 
 
     # verifie si il ya deja une reservation dans le meme jour et creneau de reservation
     for res in reservations:
+        if id_reservation_ignoree is not None and res.id == id_reservation_ignoree:
+            continue
         if (
             res.statut == "validee"
-            and res.id_salle == id_salle
             and res.date == date_texte
             and res.creneau == creneau
         ):
-            r_conflits.append("il ya deja une reservation dans ce jour et creneau")
+            if res.id_salle == id_salle:
+                r_conflits.append("il ya deja une reservation dans ce jour et creneau")
+            if res.id_enseignant == id_enseignant:
+                r_conflits.append("L'enseignant a déjà une réservation validée à cette date sur ce créneau")
     
     return r_conflits

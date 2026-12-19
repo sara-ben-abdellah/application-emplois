@@ -37,7 +37,10 @@ def qr_emploi_groupe(groupe_nom: str, seances: list) -> str:
         jour = lire_champ(s, "jour", "Non planifie")
         creneau = lire_champ(s, "creneau")
         matiere = lire_champ(s, "matiere")
-        type_s = str(lire_champ(s, "type")).upper()
+        type_brut = lire_champ(s, "type", None)
+        if type_brut is None:
+            type_brut = lire_champ(s, "type_seance")
+        type_s = str(type_brut).upper()
         salle = lire_champ(
             s,
             "salle_nom",

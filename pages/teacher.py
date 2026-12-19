@@ -743,17 +743,25 @@ elif page == "Signaler une indisponibilité":
                 creneau_indispo = [f"{debut} - {fin}" for debut, fin in CRENEAUX].index(choix_creneau)
 
             try:
-                indispo, seances_deplacees = signaler_indisponibilite(
+                indispo, seances_deplacees, seances_non_placees = signaler_indisponibilite(
                     enseignant.id,
                     date_indispo.isoformat(),
                     creneau_indispo,
                     motif.strip(),
                 )
-                st.success("Votre indisponibilité a été enregistrée.")
-                if seances_deplacees:
-                    st.info(f"{len(seances_deplacees)} séance(s) ont été déplacées.")
+                if indispo is None:
+                    st.error("Date invalide : choisissez un jour ouvrable à partir d'aujourd'hui.")
                 else:
-                    st.info("Aucune séance déplacée n'a été retournée par le service.")
+                    st.success("Votre indisponibilité a été enregistrée.")
+                    if seances_deplacees:
+                        st.info(f"{len(seances_deplacees)} séance(s) ont été déplacées.")
+                    if seances_non_placees:
+                        st.warning(
+                            f"{len(seances_non_placees)} séance(s) n'ont pas pu être replanifiées "
+                            "et ont été remises en attente de planification."
+                        )
+                    if not seances_deplacees and not seances_non_placees:
+                        st.info("Aucune séance n'a été impactée par cette indisponibilité.")
             except Exception as e:
                 st.error(f"Erreur : {e}")
 
